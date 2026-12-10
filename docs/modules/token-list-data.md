@@ -1,87 +1,32 @@
-# Token List Data Module
+# Token list data
 
-> **Living document.** Read this before modifying the module. Update it in the same change whenever the module's behavior, files, or schema change.
-
-**Source:** `assets/`, `tokenList.json` · **Last verified:** 2026-11-19
+**Source:** `assets/`, `tokenList.json`
 
 ## Purpose
 
-Holds the curated set of Stellar / Soroban assets Soroswap trusts. `assets/` is the source of truth, one JSON file per token. `tokenList.json` is the generated aggregate that downstream consumers read. Editing these files changes what can be swapped and what the indexer stores.
-
-## Structure
-
-| File | Purpose |
-|---|---|
-| `assets/<CONTRACT>.json` | One token, one file. Named after the token's contract address (`README.md:40`). 56 files at time of writing. |
-| `tokenList.json` | Generated aggregate. Never hand-edited in a PR (`README.md:55`). |
-
-## Public surface
-
-`tokenList.json` top-level fields, all present in the committed file:
-
-| Field | Value in repo | Line |
-|---|---|---|
-| `name` | `"Assets curated by Soroswap Protocol"` | `tokenList.json:2` |
-| `provider` | `"Soroswap Protocol"` | `tokenList.json:3` |
-| `description` | list description | `tokenList.json:4` |
-| `version` | `"1.5.1"` | `tokenList.json:5` |
-| `feedback` | `https://github.com/soroswap/token-list` | `tokenList.json:6` |
-| `network` | `"mainnet"` | `tokenList.json:7` |
-| `assets` | array of asset objects | `tokenList.json:8` |
-
-The same shape is documented as the indexer payload contract in `GITHUB_ACTIONS_INTEGRATION.md:139-158`.
-
-## Asset schema (enforced)
-
-The authoritative schema is the `assetSchema` object in `scripts/lib/assetSchema.js`, compiled by `createAssetValidator` (`:31`). Both the PR gate and the merge import it, so there is exactly one copy.
-
-| Property | Constraint |
-|---|---|
-| `name` | string, minLength 1, maxLength 30 |
-| `contract` | string, `^C[A-Z0-9]{55}$` |
-| `code` | string, `^[A-Za-z0-9]{1,12}$` |
-| `issuer` | string, `^G[A-Z0-9]{55}$` |
-| `org` | string, minLength 5, maxLength 30 |
-| `domain` | string, bare-domain regex (no scheme) |
-| `icon` | string, `format: uri` OR `^baf[a-zA-Z0-9]+$` |
-| `decimals` | integer, 0 to 38 |
-| `comment` | string, maxLength 150 |
-
-- Required: `name` and `org` only.
-- Plus `anyOf`: either `contract`, or both `code` and `issuer`.
-- `additionalProperties: false`, so any field not in the table above fails validation.
-
-`tests/assetSchema.test.js` pins each of these rules.
-
-## What the PR gate checks beyond the schema
-
-For an asset with an `issuer` (`verifyAssets`, `scripts/lib/verify.js:94`):
-
-| Check | New asset | Edited asset |
-|---|---|---|
-| Issuer `home_domain` on Horizon equals `domain` (`assertIssuerDomain`, `:53`) | always | only when the `domain` field changed |
-| `Asset(code, issuer).contractId(PUBLIC)` equals `contract` (`assertContractMatchesAsset`, `:64`) | always | always |
-| Horizon has at least one record for code+issuer (`assertAssetExists`, `:73`) | always | always |
-| `icon` returns HTTP 200 with an `image/*` content type (`checkIconUrl`, `:46`) | always | always |
-
-Assets without an `issuer` get schema validation only. Transient icon failures (429, 5xx, a dropped connection) are retried a few times; a 404 or a non-image response is final.
+The curated set of assets Soroswap trusts. `assets/<CONTRACT>.json` is the source of truth, one file per token; `tokenList.json` is the aggregate that CI regenerates after merge and downstream consumers read. Editing these files changes what can be swapped.
 
 ## Gotchas & invariants
 
-- **`decimals: 7` is a convention, not a rule.** The schema allows 0 to 38 and the list already deviates: 44 of 47 assets use 7, the two Centrifuge tokens use 18, and `assets/CDDS7IQJGQ2ZMO66E3MUYXZ56H2OO7RBTTAGZLZKOEA4EXCGZX65JGA7.json` (Stellarcarbon CARBON) uses 3.
-- **`comment` is schema-legal but unused.** No asset file in `assets/` currently sets it.
-- **Seven listed domains no longer match the issuer's on-chain `home_domain`** as of 2026-09-06: USDC (`centre.io` vs `circle.com`), BLND (`blend.capital` vs no home_domain set), oUSD, xLMNR, and the three FxDAO tokens GBPx, EURx, USDx (`fxdao.io` vs `assets.fxdao.io`). Editing the `domain` of any of these triggers the domain check and fails until the file matches the chain; editing other fields does not. A data PR that fixes all seven is the clean way out.
-- **Icons break after merge and nothing re-checks them.** The PR gate only fetches the icon of an entry the PR adds or edits, so a host that dies later goes unnoticed. On 2026-11-19 every listed icon returned an image except BEN, which was delisted because its issuer site `lu.meme` is gone (issue #125). That sweep moved 17 icons off `ipfs.io`, whose public gateway is retired (403 in browsers, 429 otherwise), and 5 off `stellar.myfilebase.com` (404). It also moved ZOMB and STROOPY from `xlmeme.com`, now a parking page, to the same images on `imagedelivery.net`. Prefer the `image` the issuer publishes in its `stellar.toml`.
-- **No listed icon uses `ipfs.io` any more**, and a new one should not: the gateway is retired. A bare CID is still schema-legal (`scripts/lib/assetSchema.js:21`), but `checkIconUrl` fetches `icon` as given, so a bare CID fails the gate. A full URL on a working gateway (for example `ipfs.filebase.io`) or on the issuer's own host is what passes.
-- **To re-verify the whole list**, run `yarn verify` with an empty `assets` array in `tokenList.json` (every file is then treated as new, so every on-chain check runs), then restore the file with `git checkout tokenList.json`.
-- **`icon` is optional in the schema but effectively required for any asset with an `issuer`.** `verifyClassicAsset` (`scripts/lib/verify.js:83`) always calls `checkIconUrl(asset.icon)`, and `fetch(undefined)` throws. All 56 assets currently set `icon`.
-- **`domain` is genuinely optional and 4 assets omit it.** Two have no issuer (the Centrifuge pair, so no check runs at all); two do have an issuer: `assets/CBEM2CAIYLM3HBOPU5HLQL7V5BUAKM3N77DYQKX4FNHTQLQUUD2ZFBOX.json` (LIBRE) and `assets/CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF.json` (USDT0). The domain check compares with strict inequality, so an omitted `domain` passes only when the issuer's on-chain `home_domain` is also unset.
-- **Filename must be the contract address, but no script enforces it.** `README.md:40` states the rule. Both `mergeAssets` and `verifyAssets` key on the `contract` field, not the filename, so the mismatch passes CI.
-- **Assets with no `issuer` skip every on-chain check.** Non-SAC Soroban tokens (for example `assets/CBI7UCH5KGSVQRO5H4SUCZUTZABCITZLRHQQZTWL2TK4RZ72TAR6IHRV.json` and `assets/CC64WBDGS6QQP22QTTIACYIXT3WF7BBQEYOQPLTP7GTKYY7PZ74QYGSL.json`) get schema validation only, and the trustline script skips them too (`partitionAssetsByTrustline`, `scripts/lib/trustlines.js:19`). The repo's review skill treats these as needing a code audit (`.claude/skills/token-pr-security-check/SKILL.md:15-25`).
-- **Deleting an `assets/` file removes the token from `tokenList.json`.** `mergeAssets` (`scripts/lib/tokenList.js:15`) diffs directory contents against the list and drops what is missing.
-- **Removing a field from an asset file does not remove it from the list.** `mergeAssets` applies edits with `Object.assign` onto the existing entry, and `detectChangedKeys` (`scripts/lib/tokenList.js:6`) only looks at keys present in the file. To drop a field, delete and re-add the asset, or edit `tokenList.json` by hand in a maintainer PR.
-- **`assets` is always re-sorted by `contract`** on every regeneration, so diffs can move unrelated entries.
+- **Never hand-edit `tokenList.json` in a token PR.** `yarn merge` regenerates it after merge. The one exception is removing a field from a listed asset (see below), which needs a maintainer edit.
+- **The schema rejects unknown fields** (`additionalProperties: false` in `assetSchema`). A new field must be added to the schema first, or every file using it fails the gate and is silently skipped by the merge.
+- **The filename must be the contract address, but nothing enforces it.** The gate and the merge both key on the `contract` field, so a mismatched filename passes CI.
+- **`decimals: 7` is a convention, not a rule.** The schema allows 0 to 38, and listed assets already use other values (18, 9, 3).
+- **`icon` is optional in the schema but required in practice for any asset with an `issuer`.** The gate always fetches it, and fetching `undefined` fails.
+- **A bare IPFS CID is schema-legal but fails the gate.** The gate fetches `icon` as given, so use a full URL on a working gateway or on the issuer's own host. Prefer the `image` the issuer publishes in its `stellar.toml`.
+- **Icons are not re-checked after merge.** The gate only fetches icons of added or edited entries, so a host that dies later goes unnoticed. To re-verify the whole list, run `yarn verify` with an empty `assets` array in `tokenList.json` (everything is then new, so every check runs), then `git checkout tokenList.json`.
+- **A listed `domain` can drift from the issuer's on-chain `home_domain`.** Editing the `domain` of such an asset re-runs the domain check and fails until the file matches the chain; editing any other field does not re-check it.
+- **`domain` is optional.** The domain check uses strict inequality, so an asset with an `issuer` and no `domain` passes only when the issuer has no `home_domain` set.
+- **Assets without an `issuer` get no on-chain checks** (schema only) and are skipped by the trustlines script. The repo's `token-pr-security-check` skill treats such custom Soroban tokens as needing a code audit.
+- **Deleting an asset file delists the token.** The merge drops any listed contract missing from `assets/`.
+- **Removing a field from an asset file does not remove it from the list.** The merge applies edits on top of the existing entry. Delete and re-add the asset, or edit `tokenList.json` in a maintainer PR.
+- **`assets` is re-sorted by `contract` on every regeneration**, so diffs can move unrelated entries.
+
+## Contracts with other modules
+
+- `tokenList.json` top-level fields (`name`, `provider`, `description`, `version`, `feedback`, `network`, `assets`) are what consumers read. `version` uses the odometer bump in `incrementVersion`, not semver; consumers only compare it for equality.
+- The schema and the gate rules live in `scripts/lib/`; see [scripts.md](scripts.md).
 
 ## Testing
 
-Unit tests, offline: `tests/assetSchema.test.js` (schema rules), `tests/tokenList.test.js` (merge, deletion, sorting, version bump), `tests/verify.test.js` (every gate check, including the retry and rate-limit paths, with a fake Horizon and a fake `fetch`). Run with `yarn test`. The live gate is `yarn verify`; on a clean tree it makes no network calls because nothing is new or changed.
+`tests/assetSchema.test.js` pins the schema rules, `tests/tokenList.test.js` the merge, deletion, sorting and version bump, `tests/verify.test.js` every gate check. `yarn test`, offline.
