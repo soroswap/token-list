@@ -5,6 +5,6 @@
     "name": "Etherfuse CETES",
     "org": "Etherfuse",
     "domain": "etherfuse.com",
-    "icon": "https://stablebonds.s3.us-west-2.amazonaws.com/stablebond/spl-cetes.png",
+    "icon": "https://api.etherfuse.com/images/token/cetes/image.png",
     "decimals": 7
 }
