@@ -1,0 +1,10 @@
+{
+    "code": "EUROB",
+    "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+    "contract": "CCHXOH2JGL6KBO5VOHR6WD4ZQXI6CFMJ5F65XVSZ6P47Y7KVZSQIPN6J",
+    "name": "Etherfuse EUROB",
+    "org": "Etherfuse",
+    "domain": "etherfuse.com",
+    "icon": "https://api.etherfuse.com/images/token/eurob/image.png",
+    "decimals": 7
+}
