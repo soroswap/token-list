@@ -1,0 +1,10 @@
+{
+    "code": "MEXe",
+    "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+    "contract": "CAONMA4XOTBWPTCFXJ5IPKDDXT44KFQJYAM3XYZ3FY2ZGMNW56U25NO4",
+    "name": "Etherfuse MEXe",
+    "org": "Etherfuse",
+    "domain": "etherfuse.com",
+    "icon": "https://api.etherfuse.com/images/token/mexe/image.png",
+    "decimals": 7
+}
