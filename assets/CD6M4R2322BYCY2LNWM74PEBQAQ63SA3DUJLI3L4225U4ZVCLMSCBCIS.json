@@ -1,0 +1,10 @@
+{
+    "code": "TESOURO",
+    "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+    "contract": "CD6M4R2322BYCY2LNWM74PEBQAQ63SA3DUJLI3L4225U4ZVCLMSCBCIS",
+    "name": "Etherfuse TESOURO",
+    "org": "Etherfuse",
+    "domain": "etherfuse.com",
+    "icon": "https://api.etherfuse.com/images/token/tesouro/image.png",
+    "decimals": 7
+}
