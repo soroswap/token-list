@@ -1,0 +1,10 @@
+{
+    "code": "GILTS",
+    "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+    "contract": "CCQNEBGX5RJQGNLQ25C67DZLOSNM4NFQBANUS3ASALF2X552BSIQ6XCE",
+    "name": "Etherfuse GILTS",
+    "org": "Etherfuse",
+    "domain": "etherfuse.com",
+    "icon": "https://api.etherfuse.com/images/token/gilts/image.png",
+    "decimals": 7
+}
